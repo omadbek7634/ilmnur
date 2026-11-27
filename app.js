@@ -83,6 +83,7 @@
     // marker
     let first = null;
     const m = st.mark && M[st.mark];
+    $("pageimg").style.filter = m && m.page === st.page ? "brightness(1.24) contrast(1.14)" : "";
     if (m && m.page === st.page) {
       // marker atrofini qoraytirish: faqat belgilangan joy yorug' qoladi
       let holes;
@@ -93,7 +94,9 @@
       } else holes = m.rects.map(r => [r[0] - 0.6, r[1] - 0.5, r[2] + 1.2, r[3] + 1]);
       ov.insertAdjacentHTML("beforeend", `<svg class="dim" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><mask id="spot"><rect width="100" height="100" fill="#fff"/>${holes.map(r => `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="1" ry="0.7" fill="#000"/>`).join("")}</mask></defs><rect width="100" height="100" fill="rgba(25,18,6,.3)" mask="url(#spot)"/></svg>`);
       m.rects.forEach(r => {
-        const el = h("div", { class: m.kind === "hl" ? "hl" : "hbox", style: `left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%` });
+        const pos = `left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%`;
+        ov.append(h("div", { class: "hw" + (m.kind === "hl" ? "" : " hwb"), style: pos }));
+        const el = h("div", { class: m.kind === "hl" ? "hl" : "hbox", style: pos });
         ov.append(el); if (!first) first = el;
       });
     }
@@ -484,14 +487,14 @@
       return { c, who, err: tot ? 1 - ok / tot : null };
     }).filter(r => r.err !== null).sort((a, b) => b.err - a.err).slice(0, 15);
     sh.append(h("div", { class: "sechead" }, T.length + " ta o'quvchi · eng ko'p xato qilingan mavzular"),
-      rows.length ? h("table", null, h("thead", null, h("tr", null, h("th", null, "Mavzu"), h("th", null, "Kitobda"), h("th", null, "Xato"))),
-        h("tbody", null, rows.map(r => h("tr", null, h("td", null, r.c.title), h("td", null, r.c.section + " · " + lab(pageOf(r.c.id)) + "-bet"),
-          h("td", null, h("span", { class: "pill " + (r.err >= .5 ? "hi" : r.err >= .25 ? "mid" : "lo") }, Math.round(r.err * 100) + "% (" + r.who + " ta)")))))) : h("p", { class: "sub" }, "Hozircha javoblar yo'q."),
+      rows.length ? h("table", { class: "tcards" }, h("thead", null, h("tr", null, h("th", null, "Mavzu"), h("th", null, "Kitobda"), h("th", null, "Xato"))),
+        h("tbody", null, rows.map(r => h("tr", null, h("td", null, r.c.title), h("td", { "data-l": "Kitobda" }, r.c.section + " · " + lab(pageOf(r.c.id)) + "-bet"),
+          h("td", { "data-l": "Xato" }, h("span", { class: "pill " + (r.err >= .5 ? "hi" : r.err >= .25 ? "mid" : "lo") }, Math.round(r.err * 100) + "% (" + r.who + " ta)")))))) : h("p", { class: "sub" }, "Hozircha javoblar yo'q."),
       h("div", { class: "sechead" }, "O'quvchilar"),
-      h("table", null, h("thead", null, h("tr", null, h("th", null, "Ism"), h("th", null, "To'g'ri"), h("th", null, "Mustahkam"), h("th", null, ""))),
+      h("table", { class: "tcards" }, h("thead", null, h("tr", null, h("th", null, "Ism"), h("th", null, "To'g'ri"), h("th", null, "Mustahkam"), h("th", null, ""))),
         h("tbody", null, T.map(s => {
           const lv = c => { const a = s.h[c.id]; if (!a || !a.length) return 0; const m = a.reduce((x, y) => x + y, 0) / a.length; return m >= .8 && a.length >= 3 ? 3 : m >= .5 ? 2 : 1; };
-          return h("tr", null, h("td", null, s.n), h("td", null, s.t ? Math.round(s.r / s.t * 100) + "% (" + s.t + ")" : "—"), h("td", null, D.concepts.filter(c => lv(c) === 3).length + " / " + D.concepts.length),
+          return h("tr", null, h("td", null, s.n), h("td", { "data-l": "To'g'ri javoblar" }, s.t ? Math.round(s.r / s.t * 100) + "% (" + s.t + ")" : "—"), h("td", { "data-l": "Mustahkam mavzu" }, D.concepts.filter(c => lv(c) === 3).length + " / " + D.concepts.length),
             h("td", null, h("button", { class: "lnk", onclick: () => { st.teacher = T.filter(x => x !== s); saveT(); renderSheet(); } }, "o'chirish")));
         }))),
       h("div", { class: "actions", style: "margin-top:12px" }, h("button", { class: "btn ghost", onclick: () => { if (confirm("Barcha o'quvchi natijalari o'chiriladi. Davom etasizmi?")) { st.teacher = []; saveT(); renderSheet(); } } }, "Hammasini tozalash")));
