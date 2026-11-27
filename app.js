@@ -51,7 +51,35 @@
     return mem || { name: "", hist: {}, seen: {}, errors: [], scratch: {}, hintSeen: false, total: 0, right: 0 };
   }
   let S = load();
-  function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} cloudSave(); }
+
+  /* ---- Telegram Mini App: foydalanuvchi ismi va natijalarni Telegram bulutida saqlash ---- */
+  const TG = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+  let cloudT = null;
+  function cloudSave() {
+    if (!TG || !TG.CloudStorage) return;
+    clearTimeout(cloudT);
+    cloudT = setTimeout(() => {
+      try {
+        const by = {};
+        Object.keys(S.hist).forEach(id => { const c = D.byId[id]; if (c) (by[c.ch] || (by[c.ch] = {}))[id] = S.hist[id]; });
+        Object.keys(by).forEach(ch => TG.CloudStorage.setItem("h" + ch, JSON.stringify(by[ch])));
+        TG.CloudStorage.setItem("m", JSON.stringify({ n: S.name, t: S.total, r: S.right }));
+      } catch (e) {}
+    }, 1500);
+  }
+  function cloudLoad(done) {
+    if (!TG || !TG.CloudStorage) return;
+    TG.CloudStorage.getItems(["h1", "h2", "h3", "h4", "h5", "h6", "m"], (err, v) => {
+      if (err || !v) return;
+      let changed = false;
+      try {
+        if (v.m) { const m = JSON.parse(v.m); if (!S.name && m.n) { S.name = m.n; changed = true; } if ((m.t || 0) > S.total) { S.total = m.t; S.right = m.r; changed = true; } }
+        ["h1", "h2", "h3", "h4", "h5", "h6"].forEach(k => { if (!v[k]) return; const o = JSON.parse(v[k]); Object.keys(o).forEach(id => { if (D.byId[id] && (!S.hist[id] || S.hist[id].length < o[id].length)) { S.hist[id] = o[id]; changed = true; } }); });
+      } catch (e) {}
+      if (changed) { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} done && done(); }
+    });
+  }
   function record(cid, ok, qid, extra, noCount) {
     const a = S.hist[cid] || (S.hist[cid] = []);
     a.push(ok ? 1 : 0); if (a.length > 8) a.shift();
@@ -461,6 +489,7 @@
   async function sendResults() {
     if (!S.name) { alert("Avval pastdagi maydonga ismingizni yozing."); return; }
     const text = "ILMNUR natijam (" + S.name + "):\n" + makeCode();
+    if (TG && TG.openTelegramLink) { TG.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent("https://omadbek7634.github.io/ilmnur/") + "&text=" + encodeURIComponent(text)); return; }
     if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     try { await navigator.clipboard.writeText(text); alert("Natija nusxalandi. Uni o'qituvchiga Telegram yoki boshqa chat orqali yuboring."); }
     catch (e) { prompt("Bu matnni nusxalab o'qituvchiga yuboring:", text); }
@@ -517,6 +546,12 @@
   document.addEventListener("touchend", e => { if (tx == null || st.sheet) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 90) turn(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
 
   st.teacher = loadT();
+  if (TG) {
+    try { TG.ready(); TG.expand(); if (TG.setHeaderColor) TG.setHeaderColor("#cfe3dc"); if (TG.setBackgroundColor) TG.setBackgroundColor("#cfe3dc"); } catch (e) {}
+    const u = TG.initDataUnsafe && TG.initDataUnsafe.user;
+    if (!S.name && u) { S.name = [u.first_name, u.last_name].filter(Boolean).join(" "); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+    cloudLoad(() => { renderBook(); if (st.sheet) renderSheet(); });
+  }
   renderDock(); renderBook();
   // havola orqali ochish: #c=ph_log (tushuncha), #sheet=progress, #p=85 (sahifa), #mark=lakmus (marker)
   (function () {
