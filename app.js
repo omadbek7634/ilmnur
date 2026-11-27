@@ -52,12 +52,12 @@
   }
   let S = load();
   function save() { mem = S; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-  function record(cid, ok, qid, extra) {
+  function record(cid, ok, qid, extra, noCount) {
     const a = S.hist[cid] || (S.hist[cid] = []);
     a.push(ok ? 1 : 0); if (a.length > 8) a.shift();
     if (qid) S.seen[qid] = (S.seen[qid] || 0) + 1;
-    S.total++; if (ok) S.right++;
-    if (!ok) { S.errors.push(Object.assign({ c: cid, q: qid || null, t: Date.now() }, extra || {})); if (S.errors.length > 300) S.errors.shift(); }
+    if (!noCount) { S.total++; if (ok) S.right++; }
+    if (!ok && !noCount) { S.errors.push(Object.assign({ c: cid, q: qid || null, t: Date.now() }, extra || {})); if (S.errors.length > 300) S.errors.shift(); }
     save();
   }
   function mastery(cid) { const a = S.hist[cid]; return a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
@@ -121,11 +121,13 @@
     const key = st.recallAll ? "all" : st.page;
     if (st.sKey !== key) { st.sKey = key; st.sIdx = Math.floor(Math.random() * 500); st.sShow = false; }
     const pool = recallPool(), q = pool[st.sIdx % pool.length], right = q.options.find(o => o.ok);
+    if (q._rk !== st.sIdx) { q._ro = shuffle(q.options); q._rk = st.sIdx; }
     const strong = D.concepts.filter(c => level(c.id) === 3).length, n = D.concepts.length;
     const rate = ok => { record(q.c, ok, q.id); st.sIdx++; st.sShow = false; renderBook(); rerender(); };
     return h("div", { class: "note" },
       h("h4", null, "✎ Esingizdami?"), h("p", { class: "q" }, q.text),
-      st.sShow ? h("div", { class: "a" }, h("b", null, right.t), q.expl ? h("div", { style: "margin-top:4px" }, q.expl) : null) : null,
+      h("ul", { class: "nopts" }, q._ro.map((o, i) => h("li", { class: st.sShow && o.ok ? "ok" : "" }, h("b", null, "ABCD"[i] + ") "), o.t, st.sShow && o.ok ? " ✔" : ""))),
+      st.sShow ? h("div", { class: "a" }, h("b", null, "To'g'ri javob: "), right.t, q.expl ? h("div", { style: "margin-top:4px" }, q.expl) : null) : null,
       st.sShow ? h("div", null, h("span", { class: "small" }, "O'zingiz qanday javob berdingiz?"), h("br"),
         h("button", { onclick: () => rate(true) }, "✔ Bildim"), h("button", { class: "g", onclick: () => rate(false) }, "✘ Bilmadim"))
       : h("div", null, h("button", { onclick: () => { st.sShow = true; rerender(); } }, "Javobni ko'rish"),
@@ -247,11 +249,11 @@
   function startQuiz(opt) {
     let list, title;
     if (opt.concept) { list = shuffle(D.questions.filter(q => q.c === opt.concept)); title = D.byId[opt.concept].title; }
-    else if (opt.chapter) { const ids = new Set(D.concepts.filter(c => c.ch === opt.chapter).map(c => c.id)); list = shuffle(D.questions.filter(q => ids.has(q.c))).slice(0, 12); title = chTitle(opt.chapter) + " — test"; }
+    else if (opt.chapter) { const ids = new Set(D.concepts.filter(c => c.ch === opt.chapter).map(c => c.id)); list = shuffle(D.questions.filter(q => ids.has(q.c))); title = chTitle(opt.chapter) + " — to'liq test"; }
     else if (opt.practice) { list = pickPractice(8); title = "Individual mashq"; }
     else { list = shuffle(D.questions).slice(0, 10); title = "Tezkor test"; }
     list.forEach(q => delete q._o);
-    st.quiz = { title, list, i: 0, ans: null, res: [] };
+    st.quiz = { title, list, i: 0, ans: null, res: [], chapter: opt.chapter || null };
     openSheet("quiz"); renderSheet(false);
   }
   const qtab = t => h("div", { class: "tab", html: ICON.ques.replace(/#fff/g, "#4a3a00") + `<span>${t}</span>` });
@@ -264,7 +266,7 @@
           h("button", { class: "mcard", onclick: () => startQuiz({}) }, h("i", { style: "background:#f08a24", html: ICON.ques }), h("div", null, h("b", null, "Tezkor test"), h("span", null, "Butun bobdan 10 ta aralash savol"))),
           h("button", { class: "mcard", onclick: () => startQuiz({ practice: true }) }, h("i", { style: "background:#2fa35a", html: ICON.chart }),
             h("div", null, h("b", null, "Individual mashq"), h("span", null, weak.length ? "Xatolaringizga mos: " + weak.slice(0, 2).map(c => c.title).join(", ") : "Kam o'rganilgan mavzulardan 8 ta savol")))),
-        h("div", { class: "sechead" }, "Bob testlari (12 savol)"),
+        h("div", { class: "sechead" }, "Bob testlari (bobdagi barcha savollar)"),
         h("div", { class: "rowlist" }, chaps().map(c => h("button", { class: "ritem", onclick: () => startQuiz({ chapter: c.n }) }, h("b", null, c.n + "-bob"), c.title,
           h("small", null, D.questions.filter(q => D.byId[q.c].ch === c.n).length + " savol")))),
         ...chaps().map(c => [h("div", { class: "sechead" }, "Mavzu bo'yicha — " + chTitle(c.n)),
@@ -286,7 +288,7 @@
   function answerQ(q, o) {
     const Z = st.quiz; Z.ans = o; const cid = o.ok ? q.c : o.c;
     record(cid, o.ok, q.id, o.ok ? null : { opt: o.t });
-    if (!o.ok && cid !== q.c) record(q.c, false, null);
+    if (!o.ok && cid !== q.c) record(q.c, false, null, null, true);
     Z.res.push({ q, ok: o.ok, cid }); renderSheet();
   }
   function backToSheet(k) { return () => { openSheet(k); renderSheet(); }; }
@@ -302,13 +304,19 @@
     }
     return h("div", null, box, h("button", { class: "btn", onclick: () => { Z.i++; Z.ans = null; renderSheet(); } }, Z.i + 1 >= Z.list.length ? "Natijani ko'rish" : "Keyingi savol →"));
   }
+  function chapterBar(n) {
+    const cs = D.concepts.filter(c => c.ch === n), st3 = cs.filter(c => level(c.id) === 3).length;
+    return h("div", { style: "margin-top:14px" }, h("b", null, n + "-bob o'zlashtirilishi: " + st3 + " / " + cs.length + " mavzu mustahkam"), h("div", { class: "prog" }, h("i", { style: "width:" + (st3 / cs.length * 100) + "%" })));
+  }
   function quizEnd(sh) {
     const Z = st.quiz, ok = Z.res.filter(r => r.ok).length, miss = {};
     Z.res.filter(r => !r.ok).forEach(r => miss[r.cid] = (miss[r.cid] || 0) + 1);
     const ids = Object.keys(miss);
     sh.append(...head("Natija", h("span", null, `${ok} / ${Z.res.length} `, h("em", null, ok === Z.res.length ? "— a'lo!" : "to'g'ri")), ids.length ? "Quyidagi joylarni qayta o'qib chiqing:" : "Hamma javob to'g'ri."),
       ids.length ? h("div", { class: "rowlist" }, ids.map(id => h("button", { class: "ritem", onclick: () => showInBook(id, backToSheet("quiz")) }, h("span", { class: "dot s1" }), D.byId[id].title, h("small", null, `${lab(pageOf(id))}-bet · ${miss[id]} xato`)))) : null,
+      Z.chapter ? chapterBar(Z.chapter) : null,
       h("div", { class: "actions", style: "margin-top:16px" },
+        Z.res.some(r => !r.ok) ? h("button", { class: "btn red", onclick: () => { const L = Z.res.filter(r => !r.ok).map(r => r.q); L.forEach(q => delete q._o); st.quiz = { title: "Xatolar ustida ishlash", list: shuffle(L), i: 0, ans: null, res: [], chapter: Z.chapter }; renderSheet(false); } }, "Xatolarni qayta ishlash") : null,
         h("button", { class: "btn", onclick: () => startQuiz({ practice: true }) }, "Individual mashq"),
         h("button", { class: "btn ghost", onclick: () => { st.quiz = null; renderSheet(); } }, "Boshqa test")));
   }
@@ -439,42 +447,54 @@
     if (errs.length) sh.append(h("div", { class: "sechead" }, "So'nggi xatolar"), h("div", { class: "hist" }, errs.map(e => h("div", null, h("span", null, D.byId[e.c] ? D.byId[e.c].title : e.c), h("small", null, new Date(e.t).toLocaleDateString("uz"))))));
     sh.append(h("div", { class: "actions", style: "margin-top:18px;align-items:center" }, h("span", { class: "small" }, "O'quvchi: "), nameIn,
       h("button", { class: "btn", onclick: () => startQuiz({ practice: true }) }, weak.length ? "Zaif joylar bo'yicha mashq" : "Individual mashq"),
-      h("button", { class: "btn ghost", onclick: exportResults }, "Natijani faylga saqlash"),
+      h("button", { class: "btn ghost", onclick: sendResults }, "Natijani o'qituvchiga yuborish"),
       h("button", { class: "btn ghost", onclick: () => { if (confirm("Barcha natijalar o'chiriladi. Davom etasizmi?")) { S = Object.assign(load(), { hist: {}, seen: {}, errors: [], total: 0, right: 0 }); save(); renderSheet(); renderBook(); } } }, "Tozalash")));
   }
-  function exportResults() {
-    const data = { app: "ilmnur", v: 2, book: D.book.title, chapter: D.book.chapter, name: S.name || "Noma'lum", date: new Date().toISOString().slice(0, 10), hist: S.hist, errors: S.errors.map(e => ({ c: e.c, t: e.t })) };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
-    const a = h("a", { href: url, download: `ilmnur-${(S.name || "oquvchi").replace(/\s+/g, "_")}.json` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  /* natijani qisqa kod sifatida yuborish (Telegram va h.k. orqali) */
+  function makeCode() {
+    const d = { n: S.name, d: new Date().toISOString().slice(0, 10), h: S.hist, t: S.total, r: S.right };
+    return "ILMNUR1:" + btoa(unescape(encodeURIComponent(JSON.stringify(d))));
   }
-
+  function parseCode(c) { try { return JSON.parse(decodeURIComponent(escape(atob(c.replace(/^ILMNUR1:/, ""))))); } catch (e) { return null; } }
+  async function sendResults() {
+    if (!S.name) { alert("Avval pastdagi maydonga ismingizni yozing."); return; }
+    const text = "ILMNUR natijam (" + S.name + "):\n" + makeCode();
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(text); alert("Natija nusxalandi. Uni o'qituvchiga Telegram yoki boshqa chat orqali yuboring."); }
+    catch (e) { prompt("Bu matnni nusxalab o'qituvchiga yuboring:", text); }
+  }
   /* ---- o'qituvchi ---- */
+  const TKEY = "ilmnur.teacher.v1";
+  function loadT() { try { return JSON.parse(localStorage.getItem(TKEY) || "[]"); } catch (e) { return []; } }
+  function saveT() { try { localStorage.setItem(TKEY, JSON.stringify(st.teacher)); } catch (e) {} }
   function sTeacher(sh) {
-    const T = st.teacher;
-    const inp = h("input", { type: "file", accept: ".json", multiple: true, onchange: async e => {
-      const out = [];
-      for (const f of e.target.files) { try { const j = JSON.parse(await f.text()); if (j && j.app === "ilmnur" && j.hist) out.push(j); } catch (x) {} }
-      st.teacher = out; renderSheet();
-    } });
-    sh.append(...head("O'qituvchi", h("span", null, "Sinf bo'yicha ", h("em", null, "natijalar")), "O'quvchilar «Mening bilimim» bo'limidan natijani faylga saqlaydi. Hamma fayllarni shu yerga yuklang — qaysi mavzuda xato ko'pligi ko'rinadi."),
-      h("div", { class: "filebox" }, h("b", null, "O'quvchi fayllarini tanlang (.json)"), h("div", { style: "margin-top:8px" }, inp)));
+    const T = st.teacher, ta = h("textarea", { placeholder: "O'quvchilardan kelgan matnlarni shu yerga qo'ying (bir nechtasini ketma-ket qo'yish mumkin)…", rows: 4, style: "width:100%;border:2px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px" });
+    const msg = h("p", { class: "small", style: "min-height:18px;margin:6px 0 0" });
+    sh.append(...head("O'qituvchi", h("span", null, "Sinf bo'yicha ", h("em", null, "natijalar")), "O'quvchi «Mening bilimim» → «Natijani o'qituvchiga yuborish» ni bosadi va chiqqan matnni Telegram orqali sizga yuboradi. Siz kelgan matnlarni shu yerga qo'yasiz — qaysi mavzuda xato ko'pligi ko'rinadi."),
+      h("div", { class: "filebox" }, ta, h("div", { class: "actions", style: "margin-top:8px" }, h("button", { class: "btn", onclick: () => {
+        const found = (ta.value.match(/ILMNUR1:[A-Za-z0-9+\/=]+/g) || []).map(parseCode).filter(x => x && x.n && x.h);
+        if (!found.length) { msg.textContent = "Bunday natija topilmadi. Matnni to'liq nusxalang."; return; }
+        found.forEach(f => { const k = T.findIndex(x => x.n === f.n); if (k >= 0) T[k] = f; else T.push(f); });
+        saveT(); ta.value = ""; renderSheet();
+      } }, "Qo'shish")), msg));
     if (!T.length) return;
     const rows = D.concepts.map(c => {
       let ok = 0, tot = 0, who = 0;
-      T.forEach(s => { const a = s.hist[c.id]; if (a && a.length) { who++; tot += a.length; ok += a.reduce((x, y) => x + y, 0); } });
+      T.forEach(s => { const a = s.h[c.id]; if (a && a.length) { who++; tot += a.length; ok += a.reduce((x, y) => x + y, 0); } });
       return { c, who, err: tot ? 1 - ok / tot : null };
-    }).sort((a, b) => (b.err == null ? -1 : b.err) - (a.err == null ? -1 : a.err));
-    sh.append(h("div", { class: "sechead" }, `${T.length} ta o'quvchi · mavzular bo'yicha xato`),
-      h("table", null, h("thead", null, h("tr", null, h("th", null, "Tushuncha"), h("th", null, "Kitobda"), h("th", null, "Javob bergan"), h("th", null, "Xato ulushi"))),
-        h("tbody", null, rows.map(r => h("tr", null, h("td", null, r.c.title), h("td", null, `${r.c.section} · ${lab(pageOf(r.c.id))}-bet`), h("td", null, r.who + " ta"),
-          h("td", null, r.err === null ? "—" : h("span", { class: "pill " + (r.err >= .5 ? "hi" : r.err >= .25 ? "mid" : "lo") }, Math.round(r.err * 100) + "%")))))),
-      h("p", { class: "sub", style: "margin-top:8px" }, "Xato ulushi yuqori mavzularni sinfda qayta ko'rib chiqing yoki o'quvchilarga «Individual mashq» tavsiya qiling."),
+    }).filter(r => r.err !== null).sort((a, b) => b.err - a.err).slice(0, 15);
+    sh.append(h("div", { class: "sechead" }, T.length + " ta o'quvchi · eng ko'p xato qilingan mavzular"),
+      rows.length ? h("table", null, h("thead", null, h("tr", null, h("th", null, "Mavzu"), h("th", null, "Kitobda"), h("th", null, "Xato"))),
+        h("tbody", null, rows.map(r => h("tr", null, h("td", null, r.c.title), h("td", null, r.c.section + " · " + lab(pageOf(r.c.id)) + "-bet"),
+          h("td", null, h("span", { class: "pill " + (r.err >= .5 ? "hi" : r.err >= .25 ? "mid" : "lo") }, Math.round(r.err * 100) + "% (" + r.who + " ta)")))))) : h("p", { class: "sub" }, "Hozircha javoblar yo'q."),
       h("div", { class: "sechead" }, "O'quvchilar"),
-      h("table", null, h("thead", null, h("tr", null, h("th", null, "Ism"), h("th", null, "Sana"), h("th", null, "Mustahkam"), h("th", null, "Zaif tushunchalar"))),
+      h("table", null, h("thead", null, h("tr", null, h("th", null, "Ism"), h("th", null, "To'g'ri"), h("th", null, "Mustahkam"), h("th", null, ""))),
         h("tbody", null, T.map(s => {
-          const lv = c => { const a = s.hist[c.id]; if (!a || !a.length) return 0; const m = a.reduce((x, y) => x + y, 0) / a.length; return m >= .8 && a.length >= 3 ? 3 : m >= .5 ? 2 : 1; };
-          return h("tr", null, h("td", null, s.name), h("td", null, s.date || ""), h("td", null, `${D.concepts.filter(c => lv(c) === 3).length} / ${D.concepts.length}`), h("td", null, D.concepts.filter(c => lv(c) === 1).map(c => c.title).join(", ") || "—"));
-        }))));
+          const lv = c => { const a = s.h[c.id]; if (!a || !a.length) return 0; const m = a.reduce((x, y) => x + y, 0) / a.length; return m >= .8 && a.length >= 3 ? 3 : m >= .5 ? 2 : 1; };
+          return h("tr", null, h("td", null, s.n), h("td", null, s.t ? Math.round(s.r / s.t * 100) + "% (" + s.t + ")" : "—"), h("td", null, D.concepts.filter(c => lv(c) === 3).length + " / " + D.concepts.length),
+            h("td", null, h("button", { class: "lnk", onclick: () => { st.teacher = T.filter(x => x !== s); saveT(); renderSheet(); } }, "o'chirish")));
+        }))),
+      h("div", { class: "actions", style: "margin-top:12px" }, h("button", { class: "btn ghost", onclick: () => { if (confirm("Barcha o'quvchi natijalari o'chiriladi. Davom etasizmi?")) { st.teacher = []; saveT(); renderSheet(); } } }, "Hammasini tozalash")));
   }
 
   /* ================= BOSHLASH ================= */
@@ -494,6 +514,7 @@
   document.addEventListener("touchstart", e => { tx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
   document.addEventListener("touchend", e => { if (tx == null || st.sheet) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 90) turn(dx < 0 ? 1 : -1); tx = null; }, { passive: true });
 
+  st.teacher = loadT();
   renderDock(); renderBook();
   // havola orqali ochish: #c=ph_log (tushuncha), #sheet=progress, #p=85 (sahifa), #mark=lakmus (marker)
   (function () {

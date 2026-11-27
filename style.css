@@ -302,3 +302,45 @@ body.dockopen #dockdim{display:block}
 .note .scope button.on{background:#e6a800}
 .note .small{font-size:12px;color:#6b5a00}
 .recallwrap .note .pg{font-size:13px}
+
+/* ===== telefon: titrash, gorizontal rejim, banner o'rni ===== */
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+.turn,#sheetback,#dockdim,#banner{backdrop-filter:none;-webkit-backdrop-filter:none}
+#sheetback,#panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.overlay,.paper,#reader{contain:layout}
+
+/* "Qayta o'qing" xabari: har doim pastda, ixcham, o'qiladigan joyni to'smaydi */
+#banner{top:auto;bottom:12px;left:10px;right:76px;transform:translateY(220%);max-width:none;padding:6px 8px 6px 12px;gap:6px;border-radius:12px;flex-wrap:nowrap}
+#banner.show{transform:none}
+#banner .bt{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#banner button{padding:6px 9px;font-size:12.5px}
+@media(max-width:600px){#banner{flex-wrap:nowrap}#banner .bt{font-size:12.5px}}
+
+/* "Esingizdami?" variantlari */
+.nopts{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:3px}
+.nopts li{background:rgba(255,255,255,.55);border-radius:7px;padding:3px 8px;font-size:13px;line-height:1.35}
+.nopts li.ok{background:#d6f3dd;font-weight:600}
+.recallwrap .nopts li{font-size:15px}
+
+@supports(height:100dvh){@media(max-width:900px){#panel{height:46dvh}#panel.big{height:92dvh}}}
+
+/* gorizontal telefon (past balandlik) */
+@media(max-height:520px){
+  #dock{right:10px;bottom:10px;align-items:flex-end}
+  .dockmenu{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:min(94vw,520px);gap:6px}
+  .ditem{width:auto;height:38px;font-size:13px;padding:0 12px 0 4px;gap:8px}
+  .ditem i{width:30px;height:30px}.ditem svg{width:17px;height:17px}
+  .fab{width:46px;height:46px}.fab svg{width:22px;height:22px}
+  #sheetback{padding:8px 8px}
+  .sheet{padding:16px 14px 18px}
+  .turn{height:56px;width:30px}
+  #panel{top:0;bottom:auto;right:0;left:auto;width:min(48vw,420px);height:100%;border-left:6px solid var(--orange);border-top:0;transform:translateX(105%);box-shadow:-10px 0 30px rgba(0,0,0,.28)}
+  #panel.show{transform:none}
+  #panel.big{height:100%;width:min(70vw,560px)}
+  body.pshow #reader{margin-right:min(48vw,420px);padding-bottom:90px}
+  body.pshow .book{width:min(calc(100vw - min(48vw,420px) - 70px),780px)}
+  body.pshow .turn.next{right:min(48vw,420px)}
+  #banner{right:64px}
+  .hero{padding:10px}.ring{width:84px;height:84px}
+}
