@@ -368,3 +368,8 @@ html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
 .hl{background:rgba(255,222,0,.7);box-shadow:0 0 0 1px rgba(255,170,0,.5)}
 .hbox{box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 14px 2px rgba(255,122,0,.5)}
 .paper img{transition:filter .3s}
+
+/* marker: faqat atrofi qorayadi (30%), belgilangan joy o'z holida */
+.paper img{filter:none!important}
+.hl{background:rgba(255,208,30,.7);box-shadow:none}
+.hbox{background:transparent;mix-blend-mode:normal;border:3px solid #f08a24;box-shadow:none}

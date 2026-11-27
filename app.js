@@ -83,7 +83,6 @@
     // marker
     let first = null;
     const m = st.mark && M[st.mark];
-    $("pageimg").style.filter = m && m.page === st.page ? "brightness(1.24) contrast(1.14)" : "";
     if (m && m.page === st.page) {
       // marker atrofini qoraytirish: faqat belgilangan joy yorug' qoladi
       let holes;
