@@ -385,3 +385,6 @@ html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
 #sheetback{padding-top:calc(24px + var(--tgtop,0px))}
 #panel .phead{padding-top:calc(18px + var(--tgtop,0px))}
 .turn{top:calc(50% + var(--tgtop,0px) / 2)}
+
+.qimg{display:block;max-width:100%;max-height:280px;margin:6px 0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;object-fit:contain}
+.note .qimg{max-height:150px;margin:2px 0 8px}

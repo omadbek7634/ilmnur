@@ -155,7 +155,7 @@
     const strong = D.concepts.filter(c => level(c.id) === 3).length, n = D.concepts.length;
     const rate = ok => { record(q.c, ok, q.id); st.sIdx++; st.sShow = false; renderBook(); rerender(); };
     return h("div", { class: "note" },
-      h("h4", null, "✎ Esingizdami?"), h("p", { class: "q" }, q.text),
+      h("h4", null, "✎ Esingizdami?"), h("p", { class: "q" }, q.text), q.img ? h("img", { class: "qimg", src: q.img, alt: "Savol rasmi" }) : null,
       h("ul", { class: "nopts" }, q._ro.map((o, i) => h("li", { class: st.sShow && o.ok ? "ok" : "" }, h("b", null, "ABCD"[i] + ") "), o.t, st.sShow && o.ok ? " ✔" : ""))),
       st.sShow ? h("div", { class: "a" }, h("b", null, "To'g'ri javob: "), right.t, q.expl ? h("div", { style: "margin-top:4px" }, q.expl) : null) : null,
       st.sShow ? h("div", null, h("span", { class: "small" }, "O'zingiz qanday javob berdingiz?"), h("br"),
@@ -279,9 +279,10 @@
   function startQuiz(opt) {
     let list, title;
     if (opt.concept) { list = shuffle(D.questions.filter(q => q.c === opt.concept)); title = D.byId[opt.concept].title; }
+    else if (opt.hard) { const pool = D.questions.filter(q => q.lvl >= 3 && (!opt.chapter || D.byId[q.c].ch === opt.chapter)); list = shuffle(pool); if (!opt.chapter) list = list.slice(0, 15); title = opt.chapter ? chTitle(opt.chapter) + " — imtihon darajasi" : "Imtihon darajasi"; }
     else if (opt.chapter) { const ids = new Set(D.concepts.filter(c => c.ch === opt.chapter).map(c => c.id)); list = shuffle(D.questions.filter(q => ids.has(q.c))); title = chTitle(opt.chapter) + " — to'liq test"; }
     else if (opt.practice) { list = pickPractice(8); title = "Individual mashq"; }
-    else { list = shuffle(D.questions).slice(0, 10); title = "Tezkor test"; }
+    else { list = shuffle(D.questions.filter(q => q.lvl >= 2)).slice(0, 10); title = "Tezkor test"; }
     list.forEach(q => delete q._o);
     st.quiz = { title, list, i: 0, ans: null, res: [], chapter: opt.chapter || null };
     openSheet("quiz"); renderSheet(false);
@@ -296,6 +297,9 @@
           h("button", { class: "mcard", onclick: () => startQuiz({}) }, h("i", { style: "background:#f08a24", html: ICON.ques }), h("div", null, h("b", null, "Tezkor test"), h("span", null, "Butun bobdan 10 ta aralash savol"))),
           h("button", { class: "mcard", onclick: () => startQuiz({ practice: true }) }, h("i", { style: "background:#2fa35a", html: ICON.chart }),
             h("div", null, h("b", null, "Individual mashq"), h("span", null, weak.length ? "Xatolaringizga mos: " + weak.slice(0, 2).map(c => c.title).join(", ") : "Kam o'rganilgan mavzulardan 8 ta savol")))),
+        h("div", { class: "sechead" }, "Imtihon darajasi (murakkab, rasmli va hisobli savollar)"),
+        h("div", { class: "rowlist" }, [h("button", { class: "ritem", onclick: () => startQuiz({ hard: true }) }, h("b", null, "Aralash"), "15 ta murakkab savol", h("small", null, D.questions.filter(q => q.lvl >= 3).length + " savoldan"))].concat(
+          chaps().map(c => h("button", { class: "ritem", onclick: () => startQuiz({ hard: true, chapter: c.n }) }, h("b", null, c.n + "-bob"), c.title, h("small", null, D.questions.filter(q => q.lvl >= 3 && D.byId[q.c].ch === c.n).length + " savol"))))),
         h("div", { class: "sechead" }, "Bob testlari (bobdagi barcha savollar)"),
         h("div", { class: "rowlist" }, chaps().map(c => h("button", { class: "ritem", onclick: () => startQuiz({ chapter: c.n }) }, h("b", null, c.n + "-bob"), c.title,
           h("small", null, D.questions.filter(q => D.byId[q.c].ch === c.n).length + " savol")))),
@@ -308,7 +312,7 @@
     const q = Z.list[Z.i]; if (!q._o) q._o = shuffle(q.options); const a = Z.ans;
     sh.append(h("div", { class: "kicker" }, h("i"), Z.title), h("div", { class: "prog" }, h("i", { style: `width:${(Z.i / Z.list.length) * 100}%` })),
       h("div", { class: "sub", style: "margin:0" }, `${Z.i + 1} / ${Z.list.length} · ${["", "1-daraja", "2-daraja", "3-daraja"][q.lvl]}`),
-      h("div", { class: "qbox" }, qtab("Savol"), h("p", { class: "qtext" }, q.text),
+      h("div", { class: "qbox" }, qtab("Savol"), h("p", { class: "qtext" }, q.text), q.img ? h("img", { class: "qimg", src: q.img, alt: "Savol rasmi" }) : null,
         h("div", { class: "opts" }, q._o.map((o, i) => {
           let cls = "opt"; if (a) { if (o.ok) cls += " ok"; else if (a === o) cls += " bad"; }
           return h("button", { class: cls, disabled: !!a, onclick: () => answerQ(q, o) }, h("span", { class: "n" }, i + 1), o.t);
@@ -569,6 +573,7 @@
     if (q.get("sheet") && ["pages", "recall", "quiz", "notebook", "progress", "teacher"].includes(q.get("sheet"))) openSheet(q.get("sheet"));
     if (q.get("task") && D.tasks[+q.get("task")]) { st.task = D.tasks[+q.get("task")]; st.run = { i: +(q.get("step") || 0), wrong: {}, first: {}, fb: null, hint: {} }; openSheet("notebook"); }
     if (q.get("quiz")) startQuiz({ concept: q.get("quiz") });
+    if (q.get("hard")) startQuiz({ hard: true, chapter: +q.get("hard") || undefined });
     if (q.get("hint") === "0") S.hintSeen = true;
   })();
   if (!S.hintSeen) {
