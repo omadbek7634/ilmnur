@@ -547,6 +547,13 @@
 
   st.teacher = loadT();
   if (TG) {
+    try {
+      // kompyuterda Telegram oynasini butun ekranga ochish
+      const desk = ["tdesktop", "macos", "weba", "webk", "unknown"].includes(TG.platform);
+      if (desk && TG.isVersionAtLeast && TG.isVersionAtLeast("8.0") && TG.requestFullscreen && !TG.isFullscreen) TG.requestFullscreen();
+      const insets = () => { const t = (TG.safeAreaInset || {}).top || 0, c = (TG.contentSafeAreaInset || {}).top || 0; document.documentElement.style.setProperty("--tgtop", (TG.isFullscreen ? t + c : 0) + "px"); };
+      insets(); ["fullscreenChanged", "safeAreaChanged", "contentSafeAreaChanged"].forEach(ev => TG.onEvent && TG.onEvent(ev, insets));
+    } catch (e) {}
     try { TG.ready(); TG.expand(); if (TG.setHeaderColor) TG.setHeaderColor("#cfe3dc"); if (TG.setBackgroundColor) TG.setBackgroundColor("#cfe3dc"); } catch (e) {}
     const u = TG.initDataUnsafe && TG.initDataUnsafe.user;
     if (!S.name && u) { S.name = [u.first_name, u.last_name].filter(Boolean).join(" "); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }

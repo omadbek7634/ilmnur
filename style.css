@@ -373,3 +373,15 @@ html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
 .paper img{filter:none!important}
 .hl{background:rgba(255,208,30,.7);box-shadow:none}
 .hbox{background:transparent;mix-blend-mode:normal;border:3px solid #f08a24;box-shadow:none}
+
+/* ===== yo'l-yo'riq oynasi: butun kenglikda, o'qiladigan ===== */
+#hint{left:12px;right:12px;bottom:14px;transform:none;width:auto;max-width:560px;margin:0 auto;box-sizing:border-box;font-size:14px;line-height:1.45}
+#hint span{flex:1;min-width:0}
+#hint button{flex:none;white-space:nowrap}
+@media(max-width:600px){#hint{bottom:84px}}
+
+/* Telegram butun ekran rejimi: yuqori xavfsiz joy */
+#reader{padding-top:calc(20px + var(--tgtop,0px))}
+#sheetback{padding-top:calc(24px + var(--tgtop,0px))}
+#panel .phead{padding-top:calc(18px + var(--tgtop,0px))}
+.turn{top:calc(50% + var(--tgtop,0px) / 2)}
